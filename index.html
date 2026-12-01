@@ -622,6 +622,7 @@ body.sin-registro-aud .aud-solo{display:block}
       <div class="nav-item" id="nav-ausencias-docentes" onclick="showSection('ausencias-docentes',this)" style="display:none"><span class="nav-icon">🚫</span> Ausencias Docentes</div>
       <div class="nav-item" id="nav-legajo-control" onclick="showSection('legajo-control',this)" style="display:none"><span class="nav-icon">🗂️</span> Control de Legajo</div>
       <div class="nav-item" id="nav-excepciones" onclick="showSection('excepciones',this)" style="display:none"><span class="nav-icon">🛡️</span> Regularidad</div>
+      <div class="nav-item" id="nav-int-cuat" onclick="showSection('int-cuat',this)" style="display:none"><span class="nav-icon">📚</span> Intensificar</div>
       <div class="nav-item" id="nav-informe-materias" onclick="showSection('informe-materias',this)" style="display:none"><span class="nav-icon">📊</span> Informe por Materia</div>
       <div class="nav-item" id="nav-dias-no-lectivos" onclick="showSection('dias-no-lectivos',this)" style="display:none"><span class="nav-icon">📅</span> Días No Lectivos</div>
       <div class="nav-item" id="nav-mensajes" onclick="showSection('mensajes',this)" style="display:none"><span class="nav-icon">💬</span> Mensajes <span id="badge-mensajes" style="display:none;background:#1a9e5c;color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 6px;margin-left:4px">0</span></div>
@@ -1222,6 +1223,33 @@ body.sin-registro-aud .aud-solo{display:block}
             <label style="font-size:12px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="ex-solo" checked onchange="exRender()"> Solo con 20 o más faltas o con excepción</label>
           </div>
           <div id="ex-lista" style="overflow-x:auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTENSIFICACIÓN POR CUATRIMESTRE -->
+    <div id="sec-int-cuat" class="section">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>📚 Intensificar por cuatrimestre</h3>
+          <div style="display:flex;gap:8px">
+            <button onclick="intcExcel()" style="padding:6px 13px;font-size:12px;border-radius:8px;border:1px solid #1a9e5c;background:#1a9e5c;color:#fff;cursor:pointer;font-family:inherit;font-weight:600">📊 Excel</button>
+            <button onclick="intcImprimir()" style="padding:6px 13px;font-size:12px;border-radius:8px;border:1px solid #1a9e5c;background:#fff;color:#1a9e5c;cursor:pointer;font-family:inherit;font-weight:600">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="intc-alcance" style="font-size:12px;color:#8a5a00;margin-bottom:8px"></div>
+          <div style="font-size:12px;color:#666;margin-bottom:8px">Incluye a quienes tienen <b>28 o más inasistencias y menos de 75% de asistencia en la materia</b> (se cuentan en todo el año, sin importar el cuatrimestre elegido). No aparecen por inasistencias los alumnos a quienes Dirección les mantiene la regularidad.</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+            <select id="intc-cuat" onchange="intcCargar()" style="padding:8px 12px;background:#fff;border:1px solid #e8d5c4;border-radius:9px;font-family:inherit;font-size:13px"><option value="1">1° cuatrimestre</option><option value="2">2° cuatrimestre</option><option value="todos">Ambos</option></select>
+            <select id="intc-vista" onchange="intcRender()" style="padding:8px 12px;background:#fff;border:1px solid #e8d5c4;border-radius:9px;font-family:inherit;font-size:13px"><option value="curso">Ver por curso</option><option value="materia">Ver por materia</option></select>
+            <select id="intc-motivo" onchange="intcRender()" style="padding:8px 12px;background:#fff;border:1px solid #e8d5c4;border-radius:9px;font-family:inherit;font-size:13px"><option value="">Por nota e inasistencias</option><option value="nota">Solo por nota</option><option value="inas">Solo por inasistencias</option></select>
+            <select id="intc-curso" onchange="intcRender()" style="padding:8px 12px;background:#fff;border:1px solid #e8d5c4;border-radius:9px;font-family:inherit;font-size:13px"></select>
+            <select id="intc-materia" onchange="intcRender()" style="padding:8px 12px;background:#fff;border:1px solid #e8d5c4;border-radius:9px;font-family:inherit;font-size:13px;max-width:220px"></select>
+            <input type="text" id="intc-buscar" placeholder="Buscar alumno…" oninput="intcRender()" style="padding:8px 12px;background:#fff;border:1px solid #e8d5c4;border-radius:9px;font-family:inherit;font-size:13px"/>
+          </div>
+          <div id="intc-resumen" style="font-size:13px;font-weight:700;color:#1a2744;margin-bottom:10px"></div>
+          <div id="intc-lista"></div>
         </div>
       </div>
     </div>
@@ -3575,6 +3603,127 @@ function _exBloqueIntensificacion(res) {
     l.map(e => '<div style="font-size:12px;color:#333;padding:2px 0">' + amEsc(e.nombre) + ' <span style="color:#777">· ' + amEsc(e.motivo) + (e.desde ? ' · desde ' + amEsc(e.desde) : '') + (e.obs ? ' · ' + amEsc(e.obs) : '') + '</span>' +
       (exEsEditor() ? ' <a href="#" onclick="exGuardar({curso:\'' + res.curso + '\',legajo:\'' + e.legajo + '\',activa:false},cargarResumenCurso);return false" style="color:#c62828;font-size:11px">quitar</a>' : '') + '</div>').join('') + '</div>';
 }
+// ═══════════════════════════════════════════════════════════════════════
+//  INTENSIFICAR POR CUATRIMESTRE — por curso y por materia (cada docente ve solo sus materias)
+// ═══════════════════════════════════════════════════════════════════════
+let intcDatos = null, intcReq = 0;
+function intcInicializar() { intcCargar(); }
+function intcCargar() {
+  const cuat = document.getElementById('intc-cuat').value;
+  const cont = document.getElementById('intc-lista');
+  cont.innerHTML = '<div style="text-align:center;padding:30px;color:rgba(0,0,0,.35);font-size:13px">Cargando…</div>';
+  document.getElementById('intc-resumen').textContent = '';
+  const req = ++intcReq;
+  callWebApp({ accion: 'informeIntensificacionGeneral', cuatrimestre: cuat }).then(res => {
+    if (req !== intcReq) return;
+    if (!res || !res.ok) { cont.innerHTML = '<div style="padding:16px;color:#c62828;font-size:13px">' + amEsc((res && res.error) || 'No se pudo cargar.') + '</div>'; return; }
+    intcDatos = res;
+    document.getElementById('intc-alcance').textContent = res.alcance === 'docente' ? 'Estás viendo solo tus materias y tus cursos.' : res.alcance === 'cursos' ? 'Estás viendo solo tus cursos.' : '';
+    intcLlenarFiltros(); intcRender();
+  }).catch(() => { if (req === intcReq) cont.innerHTML = '<div style="padding:16px;color:#c62828;font-size:13px">Error de conexión.</div>'; });
+}
+function intcLlenarFiltros() {
+  const d = intcDatos, sc = document.getElementById('intc-curso'), sm = document.getElementById('intc-materia');
+  const pc = sc.value, pm = sm.value;
+  const mats = Array.from(new Set(d.cursos.reduce((a, c) => a.concat(c.materias.map(m => m.materia)), []))).sort((a, b) => a.localeCompare(b, 'es'));
+  sc.innerHTML = '<option value="">Todos los cursos</option>' + d.cursos.map(c => '<option value="' + c.curso + '">' + c.curso.charAt(0) + '° ' + c.curso.charAt(1) + '</option>').join('');
+  sm.innerHTML = '<option value="">Todas las materias</option>' + mats.map(m => '<option value="' + amEsc(m) + '">' + amEsc(m) + '</option>').join('');
+  if (pc && d.cursos.some(c => c.curso === pc)) sc.value = pc;
+  if (pm && mats.indexOf(pm) !== -1) sm.value = pm;
+}
+// Datos con los filtros aplicados: [{ curso, materias: [{ materia, docentes, alumnos }] }]
+function intcFiltrado() {
+  const d = intcDatos; if (!d) return [];
+  const fc = document.getElementById('intc-curso').value, fm = document.getElementById('intc-materia').value, q = legNorm(document.getElementById('intc-buscar').value), mot = document.getElementById('intc-motivo').value;
+  const porMotivo = a => mot === 'nota' ? (a.c1 || a.c2) : mot === 'inas' ? a.ci : true;
+  const out = [];
+  d.cursos.forEach(c => {
+    if (fc && c.curso !== fc) return;
+    const ms = [];
+    c.materias.forEach(m => {
+      if (fm && m.materia !== fm) return;
+      const al = m.alumnos.filter(a => porMotivo(a) && (!q || legNorm(a.nombre).indexOf(q) !== -1));
+      if (al.length) ms.push({ materia: m.materia, docentes: m.docentes, alumnos: al });
+    });
+    if (ms.length) out.push({ curso: c.curso, materias: ms });
+  });
+  return out;
+}
+function intcTabla(alumnos) {
+  const d = intcDatos, ver1 = d.cuatrimestre !== '2', ver2 = d.cuatrimestre !== '1';
+  const th = 'style="padding:5px 10px;background:#e8f5e9;border-bottom:1px solid #c8e6d4;font-size:11px;color:#1a2744;text-align:left"';
+  const nota = (v, c) => c ? '<span style="font-weight:700;color:#c62828">' + amEsc(v === '' ? '—' : v) + '</span>' : '<span style="color:#bbb">—</span>';
+  const inas = a => a.ci ? '<span style="font-weight:700;color:#e65100">' + amEsc(a.inas) + ' faltas · ' + amEsc(a.pct) + '% asist.</span>' : '<span style="color:#bbb">—</span>';
+  return '<table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr><th ' + th + '>Alumno</th>' + (ver1 ? '<th ' + th + '>1° cuat.</th>' : '') + (ver2 ? '<th ' + th + '>2° cuat.</th>' : '') + '<th ' + th + '>Inasistencias</th></tr></thead><tbody>' +
+    alumnos.map(a => '<tr><td style="padding:4px 10px;border-bottom:1px solid #f0e6dc">' + amEsc(a.nombre) + '</td>' + (ver1 ? '<td style="padding:4px 10px;border-bottom:1px solid #f0e6dc">' + nota(a.n1, a.c1) + '</td>' : '') + (ver2 ? '<td style="padding:4px 10px;border-bottom:1px solid #f0e6dc">' + nota(a.n2, a.c2) + '</td>' : '') + '<td style="padding:4px 10px;border-bottom:1px solid #f0e6dc">' + inas(a) + '</td></tr>').join('') + '</tbody></table>';
+}
+function intcRender() {
+  const d = intcDatos; if (!d) return;
+  const lista = intcFiltrado(), cont = document.getElementById('intc-lista');
+  const vista = document.getElementById('intc-vista').value, cu = c => c.charAt(0) + '°' + c.charAt(1);
+  let nAl = new Set(), nFilas = 0;
+  lista.forEach(c => c.materias.forEach(m => m.alumnos.forEach(a => { nAl.add(c.curso + '|' + a.legajo); nFilas++; })));
+  document.getElementById('intc-resumen').textContent = lista.length ? nAl.size + ' alumno' + (nAl.size === 1 ? '' : 's') + ' · ' + nFilas + ' materia' + (nFilas === 1 ? '' : 's') + ' a intensificar' : '';
+  if (!lista.length) { cont.innerHTML = '<div style="text-align:center;padding:30px;color:#2e7d32;font-size:13px">✅ No hay alumnos para intensificar' + (d.cuatrimestre === '2' && !document.getElementById('intc-motivo').value ? ' por nota en el 2° cuatrimestre (todavía no hay notas cargadas) ni por inasistencias.' : ' con estos filtros.') + '</div>'; return; }
+  const bloqueMateria = (m, titulo, sub) => '<div style="margin:8px 0 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><div style="font-size:13px;font-weight:700;color:#1a2744">' + titulo + '</div><div style="font-size:11px;color:#777">' + sub + '</div></div>' + intcTabla(m.alumnos) + '</div>';
+  if (vista === 'curso') {
+    cont.innerHTML = lista.map(c => {
+      const n = c.materias.reduce((a, m) => a + m.alumnos.length, 0);
+      return '<div style="border:1px solid #e8d5c4;border-radius:12px;padding:12px 16px;margin-bottom:14px;background:#fff"><div style="font-size:15px;font-weight:800;color:#1a2744;border-bottom:2px solid #e8f5e9;padding-bottom:6px">' + cu(c.curso) + ' <span style="font-size:12px;font-weight:600;color:#777">· ' + n + ' materia' + (n === 1 ? '' : 's') + ' a intensificar</span></div>' +
+        c.materias.map(m => bloqueMateria(m, amEsc(m.materia), (m.docentes.length ? 'Prof. ' + amEsc(m.docentes.join(' / ')) + ' · ' : '') + m.alumnos.length + ' alumno' + (m.alumnos.length === 1 ? '' : 's'))).join('') + '</div>';
+    }).join('');
+  } else {
+    const porMat = {};
+    lista.forEach(c => c.materias.forEach(m => { (porMat[m.materia] = porMat[m.materia] || []).push({ curso: c.curso, docentes: m.docentes, alumnos: m.alumnos }); }));
+    cont.innerHTML = Object.keys(porMat).sort((a, b) => a.localeCompare(b, 'es')).map(mat => {
+      const tot = porMat[mat].reduce((a, x) => a + x.alumnos.length, 0);
+      return '<div style="border:1px solid #e8d5c4;border-radius:12px;padding:12px 16px;margin-bottom:14px;background:#fff"><div style="font-size:15px;font-weight:800;color:#1a2744;border-bottom:2px solid #e8f5e9;padding-bottom:6px">' + amEsc(mat) + ' <span style="font-size:12px;font-weight:600;color:#777">· ' + tot + ' alumno' + (tot === 1 ? '' : 's') + ' en ' + porMat[mat].length + ' curso' + (porMat[mat].length === 1 ? '' : 's') + '</span></div>' +
+        porMat[mat].map(x => bloqueMateria(x, cu(x.curso), (x.docentes.length ? 'Prof. ' + amEsc(x.docentes.join(' / ')) + ' · ' : '') + x.alumnos.length + ' alumno' + (x.alumnos.length === 1 ? '' : 's'))).join('') + '</div>';
+    }).join('');
+  }
+}
+function intcFilasPlanas() {
+  const d = intcDatos, out = [];
+  intcFiltrado().forEach(c => c.materias.forEach(m => m.alumnos.forEach(a => out.push({
+    'Curso': c.curso.charAt(0) + '°' + c.curso.charAt(1), 'Materia': m.materia, 'Docente': m.docentes.join(' / '), 'Alumno': a.nombre, 'Legajo': a.legajo,
+    '1° cuatrimestre': a.c1 ? a.n1 : '', '2° cuatrimestre': a.c2 ? a.n2 : '',
+    'Motivo': [(a.c1 || a.c2) ? 'Nota' : '', a.ci ? 'Inasistencias' : ''].filter(Boolean).join(' + '),
+    'Inasistencias en la materia': a.ci ? a.inas : '', '% asistencia en la materia': a.ci ? a.pct : ''
+  }))));
+  return out;
+}
+function intcExcel() {
+  if (!intcDatos) { showToast('No hay informe cargado', '⚠️'); return; }
+  if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el generador de Excel', '❌'); return; }
+  const filas = intcFilasPlanas();
+  if (!filas.length) { showToast('No hay datos para exportar', '⚠️'); return; }
+  const ws = XLSX.utils.json_to_sheet(filas);
+  ws['!cols'] = [{ wch: 8 }, { wch: 26 }, { wch: 26 }, { wch: 34 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 14 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Intensificar');
+  XLSX.writeFile(wb, 'Intensificar_' + (intcDatos.cuatrimestre === 'todos' ? 'ambos_cuatrimestres' : intcDatos.cuatrimestre + 'cuat') + '_' + intcDatos.anio + '.xlsx');
+  showToast('Excel exportado correctamente', '✅');
+}
+function intcImprimir() {
+  if (!intcDatos) { showToast('No hay informe cargado', '⚠️'); return; }
+  const w = window.open('', '_blank');
+  if (!w) { showToast('El navegador bloqueó la ventana de impresión', '⚠️'); return; }
+  const d = intcDatos, vista = document.getElementById('intc-vista').value, cu = c => c.charAt(0) + '°' + c.charAt(1);
+  const titulo = 'Alumnos a intensificar — ' + (d.cuatrimestre === 'todos' ? '1° y 2° cuatrimestre' : d.cuatrimestre + '° cuatrimestre') + ' ' + d.anio;
+  const lista = intcFiltrado();
+  let cuerpo = '';
+  const tabla = (m) => '<table><thead><tr><th>Alumno</th>' + (d.cuatrimestre !== '2' ? '<th>1° cuat.</th>' : '') + (d.cuatrimestre !== '1' ? '<th>2° cuat.</th>' : '') + '<th>Inasistencias</th></tr></thead><tbody>' +
+    m.alumnos.map(a => '<tr><td>' + amEsc(a.nombre) + '</td>' + (d.cuatrimestre !== '2' ? '<td>' + (a.c1 ? amEsc(a.n1) : '—') + '</td>' : '') + (d.cuatrimestre !== '1' ? '<td>' + (a.c2 ? amEsc(a.n2) : '—') + '</td>' : '') + '<td>' + (a.ci ? amEsc(a.inas) + ' faltas · ' + amEsc(a.pct) + '% asist.' : '—') + '</td></tr>').join('') + '</tbody></table>';
+  if (vista === 'curso') {
+    cuerpo = lista.map(c => '<h2>' + cu(c.curso) + '</h2>' + c.materias.map(m => '<h3>' + amEsc(m.materia) + (m.docentes.length ? ' <small>— Prof. ' + amEsc(m.docentes.join(' / ')) + '</small>' : '') + ' <small>(' + m.alumnos.length + ')</small></h3>' + tabla(m)).join('')).join('');
+  } else {
+    const porMat = {};
+    lista.forEach(c => c.materias.forEach(m => { (porMat[m.materia] = porMat[m.materia] || []).push({ curso: c.curso, docentes: m.docentes, alumnos: m.alumnos }); }));
+    cuerpo = Object.keys(porMat).sort((a, b) => a.localeCompare(b, 'es')).map(mat => '<h2>' + amEsc(mat) + '</h2>' + porMat[mat].map(x => '<h3>' + cu(x.curso) + (x.docentes.length ? ' <small>— Prof. ' + amEsc(x.docentes.join(' / ')) + '</small>' : '') + ' <small>(' + x.alumnos.length + ')</small></h3>' + tabla(x)).join('')).join('');
+  }
+  w.document.write('<html><head><meta charset="utf-8"><title>' + amEsc(titulo) + '</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#222;margin:20px}h1{font-size:16px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 2px;border-bottom:2px solid #1a2744;color:#1a2744}h3{font-size:12px;margin:10px 0 3px}small{font-weight:normal;color:#666}table{border-collapse:collapse;width:100%;margin-bottom:6px}th,td{border:1px solid #ccc;padding:3px 8px;text-align:left}th{background:#eee}</style></head><body><h1>' + amEsc(titulo) + '</h1><div style="color:#666;margin-bottom:6px">Colegio Perito Moreno — Perito Digital</div>' + cuerpo + '</body></html>');
+  w.document.close(); w.focus(); setTimeout(function() { w.print(); }, 400);
+}
 let amMateria = 'ROBOTICA', amDatos = null, amEstados = {}, amOcupado = false, amReq = 0;
 const AM_NOMBRES = { 'ROBOTICA': '🤖 Robótica', 'TECNICAS DE ESTUDIO': '📖 Técnicas de Estudio' };
 function amEsc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -4570,8 +4719,8 @@ function callWebApp(params) {
 }
 // ─────────────────────────────────────────────────────────────────────
 
-const SECTIONS={dashboard:'Dashboard',mural:'Mural de Novedades',calendario:'Calendario Escolar',asistencia:'Toma de Asistencia',calificaciones:'Libro de Calificaciones',archivos:'Mis Archivos en Drive',subir:'Subir Material',planificacion:'Mi planificación áulica','planificaciones-dir':'Planificaciones de docentes',constancias:'Constancias',reportes:'Reportes y Estadísticas',usuarios:'Gestión de Usuarios','mi-asistencia':'Mi Asistencia','mis-notas':'Mis Notas','resumen-curso':'Resumen por Curso','resumen-alumno':'Resumen por Alumno',alertas:'Alumnos en Riesgo',evolucion:'Evolución del Alumno',comunicados:'Comunicados',eoe:'Equipo de Orientación Escolar',trayectoria:'Trayectoria educativa',ctrlasist:'Control de asistencia tomada',banos:'Control de Baños','seguimiento-faltas':'Seguimiento de Faltas','ausencias-docentes':'Ausencias Docentes','informe-materias':'Informe de Asistencia por Materia','asist-materias':'Asistencia de Robótica y Técnicas de Estudio','legajo-control':'Control de Legajo','excepciones':'Regularidad','dias-no-lectivos':'Días No Lectivos','mensajes':'Mensajes',biblioteca:'Biblioteca',agenda:'Agenda Directiva'};
-const SUBS={dashboard:'Resumen general del portal',mural:'Publicaciones y avisos por curso',calendario:'Cronograma de actividades',asistencia:'Registro diario de presencia','asist-materias':'Registro propio de estas dos materias','legajo-control':'Documentación de cada alumno','excepciones':'Alumnos que mantienen la regularidad por decisión de Dirección',calificaciones:'Notas y evaluaciones por trimestre',archivos:'Material subido al Google Drive',subir:'Compartir contenido con alumnos',planificacion:'Tus planificaciones, para consultarlas cuando quieras','planificaciones-dir':'Consulta y descarga de las planificaciones áulicas',constancias:'Constancias para docentes: jornada escolar y salida educativa',reportes:'Análisis de actividad e interacción',usuarios:'Administrar accesos al sistema',comunicados:'Mensajes oficiales del colegio',eoe:'Legajos y seguimiento de situaciones',trayectoria:'Seguimiento acumulado del alumno a lo largo de los 6 años',ctrlasist:'Qué días tomó asistencia cada curso',banos:'Registro de salidas al baño por curso','seguimiento-faltas':'Citaciones y concurrencia de familias por inasistencias',biblioteca:'Préstamos y devoluciones de libros',agenda:'Registro mensual de actividades del equipo directivo'};
+const SECTIONS={dashboard:'Dashboard',mural:'Mural de Novedades',calendario:'Calendario Escolar',asistencia:'Toma de Asistencia',calificaciones:'Libro de Calificaciones',archivos:'Mis Archivos en Drive',subir:'Subir Material',planificacion:'Mi planificación áulica','planificaciones-dir':'Planificaciones de docentes',constancias:'Constancias',reportes:'Reportes y Estadísticas',usuarios:'Gestión de Usuarios','mi-asistencia':'Mi Asistencia','mis-notas':'Mis Notas','resumen-curso':'Resumen por Curso','resumen-alumno':'Resumen por Alumno',alertas:'Alumnos en Riesgo',evolucion:'Evolución del Alumno',comunicados:'Comunicados',eoe:'Equipo de Orientación Escolar',trayectoria:'Trayectoria educativa',ctrlasist:'Control de asistencia tomada',banos:'Control de Baños','seguimiento-faltas':'Seguimiento de Faltas','ausencias-docentes':'Ausencias Docentes','informe-materias':'Informe de Asistencia por Materia','asist-materias':'Asistencia de Robótica y Técnicas de Estudio','legajo-control':'Control de Legajo','excepciones':'Regularidad','int-cuat':'Intensificar por cuatrimestre','dias-no-lectivos':'Días No Lectivos','mensajes':'Mensajes',biblioteca:'Biblioteca',agenda:'Agenda Directiva'};
+const SUBS={dashboard:'Resumen general del portal',mural:'Publicaciones y avisos por curso',calendario:'Cronograma de actividades',asistencia:'Registro diario de presencia','asist-materias':'Registro propio de estas dos materias','legajo-control':'Documentación de cada alumno','excepciones':'Alumnos que mantienen la regularidad por decisión de Dirección','int-cuat':'Alumnos que deben intensificar por nota o por inasistencias, por curso y por materia',calificaciones:'Notas y evaluaciones por trimestre',archivos:'Material subido al Google Drive',subir:'Compartir contenido con alumnos',planificacion:'Tus planificaciones, para consultarlas cuando quieras','planificaciones-dir':'Consulta y descarga de las planificaciones áulicas',constancias:'Constancias para docentes: jornada escolar y salida educativa',reportes:'Análisis de actividad e interacción',usuarios:'Administrar accesos al sistema',comunicados:'Mensajes oficiales del colegio',eoe:'Legajos y seguimiento de situaciones',trayectoria:'Seguimiento acumulado del alumno a lo largo de los 6 años',ctrlasist:'Qué días tomó asistencia cada curso',banos:'Registro de salidas al baño por curso','seguimiento-faltas':'Citaciones y concurrencia de familias por inasistencias',biblioteca:'Préstamos y devoluciones de libros',agenda:'Registro mensual de actividades del equipo directivo'};
 let attendanceState={};
 let currentUser = '';
 let currentRole = '';
@@ -4743,6 +4892,7 @@ function buildBottomNav(role) {
     items.push({ id: 'asistencia',     icon: '✅', label: 'Asistencia' });
     items.push({ id: 'asist-materias', icon: '🤖', label: 'Robótica/TdE' });
     items.push({ id: 'calificaciones', icon: '📝', label: 'Notas' });
+    items.push({ id: 'int-cuat', icon: '📚', label: 'Intensif.' });
     items.push({ id: 'mural',          icon: '📋', label: 'Mural' });
     items.push({ id: 'archivos',       icon: '📁', label: 'Archivos' });
     if (isDocente || isPreceptor)
@@ -4912,6 +5062,8 @@ function doLogin(name, role, usuario, res){
   if (navSeg) navSeg.style.display = (isAdmin || isPreceptor) ? 'flex' : 'none';
   const navAud = document.getElementById('nav-ausencias-docentes');
   if (navAud) navAud.style.display = (isAdmin || isPreceptor) ? 'flex' : 'none';
+  const navIC = document.getElementById('nav-int-cuat');
+  if (navIC) navIC.style.display = (isAdmin || isPreceptor || isEOE || isDocente) ? 'flex' : 'none';   // cada docente ve solo sus materias
   const navEx = document.getElementById('nav-excepciones');
   if (navEx) navEx.style.display = (isAdmin || isPreceptor) ? 'flex' : 'none';   // Dirección marca; RL y preceptoras consultan
   const navLeg = document.getElementById('nav-legajo-control');
@@ -4980,6 +5132,7 @@ function showSection(id,el){
   if(id === 'asist-materias') amInicializar();
   if(id === 'legajo-control') legInicializar();
   if(id === 'excepciones') exInicializar();
+  if(id === 'int-cuat') intcInicializar();
   if(id === 'subir') setupSubir();
   if(id === 'planificacion') planInicializar();
   if(id === 'planificaciones-dir') planDirCargar();
