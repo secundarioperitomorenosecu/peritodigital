@@ -490,6 +490,12 @@ tbody td{padding:12px 14px;font-size:13px;color:#555}
 #peri-launcher .peri-btn img{width:100%;height:100%;object-fit:contain;animation:peri-flota 3.2s ease-in-out infinite}
 #peri-launcher .peri-btn:focus-visible{outline:3px solid #1a9e5c;outline-offset:2px;border-radius:50%}
 @keyframes peri-flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#peri-launcher,#peri-launcher *{touch-action:none;-webkit-user-select:none;user-select:none}
+#peri-launcher .peri-x{position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.6);color:#fff;font-size:11px;line-height:22px;padding:0;cursor:pointer;z-index:2}
+#peri-launcher .peri-x:hover{background:rgba(0,0,0,.85)}
+@media (hover:hover){#peri-launcher .peri-x{opacity:0;transition:opacity .15s}#peri-launcher:hover .peri-x,#peri-launcher .peri-x:focus-visible{opacity:1}}
+#peri-globo.izq{right:auto;left:84px;border-radius:14px 14px 14px 4px}
+.peri-head{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 #peri-globo{position:absolute;right:84px;bottom:30px;background:#fff;border:1.5px solid #c8e6d4;border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:13px;font-weight:600;color:#1a1a1a;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #peri-panel{position:fixed;right:18px;bottom:18px;width:372px;max-width:calc(100vw - 24px);height:572px;max-height:calc(100vh - 36px);z-index:950;display:none;flex-direction:column;background:#fff;border-radius:18px;border:1.5px solid #c8e6d4;box-shadow:0 14px 40px rgba(0,0,0,.3);overflow:hidden}
 .peri-head{background:#1a9e5c;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 12px}
@@ -4882,6 +4888,10 @@ function buildBottomNav(role) {
   const items = [];
 
   items.push({ id: 'dashboard', icon: '📊', label: 'Inicio' });
+  // Peri, el asistente: visible para alumnos y todo el personal (mismos roles que el menú lateral)
+  if (isAlumno || PERI_ROLES_PERSONAL.indexOf(String(role || '').toLowerCase()) !== -1) {
+    items.push({ id: '__peri', icon: '🦉', label: 'Peri', peri: true });
+  }
   if (isAlumno) {
     items.push({ id: 'mi-asistencia', icon: '✅', label: 'Asistencia' });
     items.push({ id: 'mis-notas',     icon: '📝', label: 'Mis Notas' });
@@ -4951,6 +4961,11 @@ function buildBottomNav(role) {
   inner.innerHTML = items.map(function(item) {
     if (item.external) {
       return '<button class="bn-item" onclick="window.open(' + "'" + item.external + "'" + ',' + "'" + '_blank' + "'" + ')">' +
+        '<div class="bn-icon">' + item.icon + '</div>' +
+        '<div class="bn-label">' + item.label + '</div></button>';
+    }
+    if (item.peri) {
+      return '<button class="bn-item" id="bn-peri" onclick="periAbrir(true)">' +
         '<div class="bn-icon">' + item.icon + '</div>' +
         '<div class="bn-label">' + item.label + '</div></button>';
     }
@@ -7715,6 +7730,63 @@ function periClaveOculto() { return 'peri:oculto:' + currentUser; }
 function periOculto() { try { return localStorage.getItem(periClaveOculto()) === '1'; } catch (e) { return false; } }
 function periGuardarOculto(v) { try { if (v) localStorage.setItem(periClaveOculto(), '1'); else localStorage.removeItem(periClaveOculto()); } catch (e) {} }
 
+// ── Posición arrastrable (se recuerda por usuario en este dispositivo) ────
+let _periArrastro = false;
+function periPosLeer() { try { return JSON.parse(localStorage.getItem('peri:pos:' + currentUser) || '{}') || {}; } catch (e) { return {}; } }
+function periPosGuardar(k, x, y) { try { const o = periPosLeer(); o[k] = { x: Math.round(x), y: Math.round(y) }; localStorage.setItem('peri:pos:' + currentUser, JSON.stringify(o)); } catch (e) {} }
+function periColocar(el, x, y) {
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const cx = Math.min(Math.max(0, x), Math.max(0, window.innerWidth - w));
+  const cy = Math.min(Math.max(0, y), Math.max(0, window.innerHeight - h));
+  el.style.left = cx + 'px'; el.style.top = cy + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+  return { x: cx, y: cy };
+}
+function periLimpiarPos(el) { el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = ''; }
+function periGloboLado(x) { const g = document.getElementById('peri-globo'); if (g) g.classList.toggle('izq', x != null && x < 200); }
+function periAplicarPosLauncher() {
+  const l = document.getElementById('peri-launcher'); if (!l) return;
+  const pos = periPosLeer();
+  if (pos.l) { const c = periColocar(l, pos.l.x, pos.l.y); periGloboLado(c.x); }
+  else { periLimpiarPos(l); periGloboLado(null); }
+}
+function periAplicarPosPanel() {
+  const p = document.getElementById('peri-panel'); if (!p) return;
+  if (window.innerWidth <= 768) { periLimpiarPos(p); return; }   // en el celular la ventana ocupa el ancho
+  const pos = periPosLeer();
+  if (pos.p) periColocar(p, pos.p.x, pos.p.y);
+  else if (pos.l) periColocar(p, pos.l.x + 78 - p.offsetWidth, pos.l.y + 78 - p.offsetHeight);   // aparece donde estaba Peri
+  else periLimpiarPos(p);
+}
+function periArrastrable(el, asa, clave, permitido) {
+  asa.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (permitido && !permitido()) return;
+    if (e.target.closest && e.target.closest('.peri-nodrag')) return;
+    const r = el.getBoundingClientRect();
+    const ini = { px: e.clientX, py: e.clientY, x: r.left, y: r.top, movio: false };
+    const mover = ev => {
+      const dx = ev.clientX - ini.px, dy = ev.clientY - ini.py;
+      if (!ini.movio && Math.abs(dx) + Math.abs(dy) < 6) return;
+      if (!ini.movio) { ini.movio = true; document.body.style.userSelect = 'none'; asa.style.cursor = 'grabbing'; }
+      const c = periColocar(el, ini.x + dx, ini.y + dy);
+      if (clave === 'l') periGloboLado(c.x);
+      ev.preventDefault();
+    };
+    const soltar = () => {
+      document.removeEventListener('pointermove', mover);
+      document.removeEventListener('pointerup', soltar);
+      document.removeEventListener('pointercancel', soltar);
+      if (!ini.movio) return;
+      document.body.style.userSelect = ''; asa.style.cursor = '';
+      const q = el.getBoundingClientRect(); periPosGuardar(clave, q.left, q.top);
+      _periArrastro = true; setTimeout(() => { _periArrastro = false; }, 80);   // que soltar no cuente como un toque
+    };
+    document.addEventListener('pointermove', mover, { passive: false });
+    document.addEventListener('pointerup', soltar);
+    document.addEventListener('pointercancel', soltar);
+  });
+}
+
 // ── Pantalla: botón flotante y panel de chat ──────────────────────────────
 function periConstruir() {
   if (document.getElementById('peri-launcher')) return;
@@ -7722,15 +7794,16 @@ function periConstruir() {
   const l = document.createElement('div');
   l.id = 'peri-launcher';
   l.innerHTML = '<div id="peri-globo" style="display:none">¡Hola! Soy Peri 👋 ¿Te ayudo?</div>' +
-    '<button class="peri-btn" type="button" aria-label="Abrir el chat con Peri, tu asistente del colegio" onclick="periAbrir()"><img alt="" src="' + PERI_IMG.cara + '"/></button>';
+    '<button class="peri-btn" type="button" title="Tocá para chatear · arrastrame para moverme" aria-label="Abrir el chat con Peri, tu asistente del colegio" onclick="periAbrir()"><img alt="" draggable="false" src="' + PERI_IMG.cara + '"/></button>' +
+    '<button class="peri-x peri-nodrag" type="button" title="Ocultar a Peri" aria-label="Ocultar a Peri" onclick="event.stopPropagation();periOcultar()">✕</button>';
   document.body.appendChild(l);
   const p = document.createElement('div');
   p.id = 'peri-panel';
   p.setAttribute('role', 'dialog');
   p.setAttribute('aria-label', 'Chat con Peri, tu asistente del colegio');
   p.innerHTML =
-    '<div class="peri-head"><div class="av"></div><div class="t"><div class="n">Peri</div><div class="s">Tu asistente del colegio</div></div>' +
-    '<button type="button" aria-label="Cerrar el chat" onclick="periCerrar()">✕</button></div>' +
+    '<div class="peri-head" title="Arrastrá para mover la ventana"><div class="av"></div><div class="t"><div class="n">Peri</div><div class="s">Tu asistente del colegio</div></div>' +
+    '<button type="button" class="peri-nodrag" aria-label="Cerrar el chat" onclick="periCerrar()">✕</button></div>' +
     '<div id="peri-msgs" aria-live="polite"></div>' +
     '<div id="peri-chips" class="peri-chips"></div>' +
     '<form class="peri-form" onsubmit="return periEnviar(event)">' +
@@ -7739,6 +7812,14 @@ function periConstruir() {
     '<div class="peri-pie">¿No querés ver a Peri? <a onclick="periOcultar()">Ocultarlo</a> · Podés volver a llamarlo desde el menú.</div>';
   document.body.appendChild(p);
   p.addEventListener('keydown', e => { if (e.key === 'Escape') periCerrar(); });
+  // Arrastrar a cualquier lugar de la pantalla (Peri con el dedo/mouse; la ventana desde su barra verde)
+  periArrastrable(l, l, 'l', null);
+  periArrastrable(p, p.querySelector('.peri-head'), 'p', () => window.innerWidth > 768);
+  l.addEventListener('click', e => { if (_periArrastro) { e.stopPropagation(); e.preventDefault(); } }, true);
+  window.addEventListener('resize', () => {
+    if (l.style.display !== 'none') periAplicarPosLauncher();
+    if (p.style.display !== 'none') periAplicarPosPanel();
+  });
 }
 
 function periEsconderTodo() {
@@ -7760,7 +7841,7 @@ function periInicializar(res) {
   const l = document.getElementById('peri-launcher');
   const p = document.getElementById('peri-panel');
   if (p) p.style.display = 'none';
-  if (l) l.style.display = 'block';
+  if (l) { l.style.display = 'block'; periAplicarPosLauncher(); }
   const mostrarGlobo = (texto) => {
     try {
       if (sessionStorage.getItem('peri:globo')) return;
@@ -7788,7 +7869,7 @@ function periAbrir(forzar) {
   const l = document.getElementById('peri-launcher'), p = document.getElementById('peri-panel');
   if (l) l.style.display = 'none';
   const g = document.getElementById('peri-globo'); if (g) g.style.display = 'none';
-  if (p) p.style.display = 'flex';
+  if (p) { p.style.display = 'flex'; periAplicarPosPanel(); }
   if (!_periMsgs.length) periBienvenida(); else periPintar();
   if (window.innerWidth > 768) { const i = document.getElementById('peri-input'); if (i && i.focus) i.focus(); }
 }
@@ -7796,7 +7877,7 @@ function periAbrir(forzar) {
 function periCerrar() {
   const l = document.getElementById('peri-launcher'), p = document.getElementById('peri-panel');
   if (p) p.style.display = 'none';
-  if (l && periActivo() && !periOculto()) l.style.display = 'block';
+  if (l && periActivo() && !periOculto()) { l.style.display = 'block'; periAplicarPosLauncher(); }
 }
 
 function periOcultar() {
