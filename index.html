@@ -1245,7 +1245,7 @@ body.sin-registro-aud .aud-solo{display:block}
         </div>
         <div class="panel-body">
           <div id="intc-alcance" style="font-size:12px;color:#8a5a00;margin-bottom:8px"></div>
-          <div style="font-size:12px;color:#666;margin-bottom:8px">Incluye a quienes tienen <b>28 o más inasistencias y menos de 75% de asistencia en la materia</b> (se cuentan en todo el año, sin importar el cuatrimestre elegido). No aparecen por inasistencias los alumnos a quienes Dirección les mantiene la regularidad.</div>
+          <div style="font-size:12px;color:#666;margin-bottom:8px">Incluye a quienes <b>acumulan 28 o más inasistencias en total</b> (institucionales), en las materias donde tienen <b>menos de 75% de asistencia</b> (se cuenta todo el año, sin importar el cuatrimestre elegido). No aparecen por inasistencias los alumnos a quienes Dirección les mantiene la regularidad.</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
             <select id="intc-cuat" onchange="intcCargar()" style="padding:8px 12px;background:#fff;border:1px solid #e8d5c4;border-radius:9px;font-family:inherit;font-size:13px"><option value="1">1° cuatrimestre</option><option value="2">2° cuatrimestre</option><option value="todos">Ambos</option></select>
             <select id="intc-vista" onchange="intcRender()" style="padding:8px 12px;background:#fff;border:1px solid #e8d5c4;border-radius:9px;font-family:inherit;font-size:13px"><option value="curso">Ver por curso</option><option value="materia">Ver por materia</option></select>
@@ -15490,7 +15490,7 @@ function _ejecutarDescargaRITE() {
 }
 
 // ── Materias a intensificar en el RITE (Resolución 1650/24, Anexo IV) ──
-const RITE_LIMITE = 28;   // inasistencias institucionales por año; "excedió" = más de 28
+const RITE_LIMITE = 28;   // inasistencias institucionales por año; "excedió" = 28 o más
 function _riteEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function _riteNum(n) { return (Math.round((n || 0) * 100) / 100).toString().replace('.', ','); }
 function _riteClave(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
@@ -15510,7 +15510,7 @@ const RITE_NOTA = `
 function riteSeccionIntensificar(inasist, resMaterias, resNotas) {
   const esc = _riteEsc;
   const mantiene = !!(resMaterias && resMaterias.regularidadMantenida);   // Dirección mantiene la regularidad: no se comunica como excedido
-  const excedio = inasist > RITE_LIMITE && !mantiene;
+  const excedio = inasist >= RITE_LIMITE && !mantiene;
   const mats = (resMaterias && resMaterias.ok) ? (resMaterias.materias || []).filter(_mmVisibleRite).sort((a, b) => a.porcentaje - b.porcentaje || a.materia.localeCompare(b.materia)) : null;
   const bajoAsist = mats ? mats.filter(m => m.estado !== 'OK') : [];                         // menos de 75% de las clases dictadas
   const bajoNota = ((resNotas && resNotas.materias) || []).map(m => {                        // menos de 7 en algún cuatrimestre
